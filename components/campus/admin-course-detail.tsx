@@ -9,7 +9,7 @@ import { CourseTypeTransitionCard } from './course-type-transition';
 import { CourseCertificateSettings } from './course-certificate-settings';
 import { apiErrorMessage, requestJson } from '@/lib/academic/client';
 import { parseCategory, parseCourse, parseList, parseSubcategory,
-  type Category,type Subcategory,type ManagedCourse,type CourseLevel,type GradeMethod } from '@/lib/academic/types';
+  type Category,type Subcategory,type ManagedCourse,type CourseLevel } from '@/lib/academic/types';
 import { courseEditorFrom,courseUpdateForm,validateEditor,
   type CourseEditor } from '@/lib/course-workspace/editor';
 
@@ -34,7 +34,6 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [imagePreview,setImagePreview]=useState<string|null>(null);
-  const [partialUpdate,setPartialUpdate]=useState(false);
 
   const reload=useCallback(async(signal?:AbortSignal)=>{
     setLoading(true);setError('');setNotice('');
@@ -49,7 +48,7 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
       const sub=subs.find(s=>s.id===actual.subcategory_id);
       if(!sub||!cats.some(c=>c.id===sub.category_id))throw Error('La categoría del curso no está disponible');
       if(!signal?.aborted){setCourse(actual);setCategories(cats);setSubcategories(subs);
-        setForm({...courseEditorFrom(actual),categoryId:String(sub.category_id)});setPartialUpdate(false);}
+        setForm({...courseEditorFrom(actual),categoryId:String(sub.category_id)});}
     }catch(e){if(!signal?.aborted)setError(apiErrorMessage(e));}
     finally{if(!signal?.aborted)setLoading(false);}
   },[courseId]);
@@ -79,7 +78,7 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
     setCourse(updated);
     const category=subcategories.find(sub=>sub.id===updated.subcategory_id);
     setForm({...courseEditorFrom(updated),categoryId:String(category?.category_id??'')});
-    setError('');setPartialUpdate(false);
+    setError('');
     setNotice(`El curso pasó a ${updated.course_type.code}. Se actualizó la navegación de su aula.`);
     router.refresh();
   }
@@ -88,51 +87,32 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
   async function save(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy||loading)return;
-    setError('');setNotice('');setPartialUpdate(false);
+    setError('');setNotice('');
     if(!filteredSubs.some(s=>String(s.id)===form.subcategoryId))return setError('La subcategoría no corresponde a la categoría elegida.');
     const validation=validateEditor(course,form);if(validation)return setError(validation);
     setBusy(true);
-    let generalSaved=false;
     try{
       const response=await requestJson(`/api/academic/courses/${courseId}`,undefined,
         {method:'PATCH',body:courseUpdateForm(form)});
       const saved=parseCourse(response);
       if(!saved||saved.id!==courseId)throw Error('FastAPI no confirmó la actualización general.');
-      generalSaved=true;
-      let latest=saved;
-      let suffix='';
-      if(form.gradeMethod!==saved.grade_calculation_method){
-        // Es otra operación backend que recalcula notas: jamás se simula un PATCH conjunto.
-        const result=await requestJson(`/api/academic/courses/${courseId}/grade-method`,undefined,
-          {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:form.gradeMethod})});
-        const data=result as {method?:unknown;enrollments_recalculated?:unknown}|null;
-        if(data?.method!==form.gradeMethod||typeof data?.enrollments_recalculated!=='number')
-          throw Error('FastAPI no confirmó el recálculo de calificaciones.');
-        latest={...saved,grade_calculation_method:form.gradeMethod};
-        suffix=` Método de calificación actualizado; ${data.enrollments_recalculated} matrícula(s) recalculada(s).`;
-      }
-      setCourse(latest);
-      setForm({...courseEditorFrom(latest),categoryId:form.categoryId});
-      setNotice(`Los datos del curso se guardaron correctamente.${suffix}`);
+      setCourse(saved);
+      setForm({...courseEditorFrom(saved),categoryId:form.categoryId});
+      setNotice('Los datos del curso se guardaron correctamente.');
       router.refresh();
-    }catch(e){
-      if(generalSaved){
-        setPartialUpdate(true);
-        setError(`La edición general se guardó, pero no se confirmó el método de calificación: ${apiErrorMessage(e)}. Pulsa «Recargar» para sincronizar.`);
-      }else setError(apiErrorMessage(e));
+    }catch(e){setError(apiErrorMessage(e));
     }finally{setBusy(false);}
   }
 
   return <div className="lms-users-page lms-academic course-settings-page">
     <header className="lms-page-heading lms-users-heading">
       <div><p className="lms-eyebrow">CURSO #{courseId} / CONFIGURACIONES</p>
-        <h1>Editar curso</h1><p>Gestiona la información, publicación, matrícula y evaluación del curso.</p></div>
+        <h1>Editar curso</h1><p>Gestiona la información, publicación y matrícula del curso.</p></div>
       <button type="button" className="lms-outline-button" disabled={loading||busy} onClick={()=>void reload()}>
         <RefreshCw size={16}/> Recargar</button>
     </header>
     {error&&<ToastMessage kind="error" message={error} />}
     {notice&&<ToastMessage kind="success" message={notice} />}
-    {partialUpdate&&<p className="lms-academic-note">El curso fue modificado parcialmente: revisa el método de calificación antes de hacer nuevos cambios.</p>}
     {loading?<div className="lms-loading-card">Cargando información del curso...</div>:<form className="course-settings-form" onSubmit={e=>void save(e)}>
       <div className="lms-course-create-columns">
         <div className="lms-course-create-fields lms-editor-form">
@@ -178,9 +158,6 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
             <label className="lms-switch-label"><input type="checkbox" disabled={busy} checked={form.isPublished} onChange={e=>update('isPublished',e.target.checked)}/><span>Curso publicado</span></label>
             <label className="lms-switch-label"><input type="checkbox" disabled={busy} checked={form.openEnrollment} onChange={e=>update('openEnrollment',e.target.checked)}/><span>Permitir matrícula</span></label>
           </div>
-          <label>Método de calificación<select value={form.gradeMethod} disabled={busy} onChange={e=>update('gradeMethod',e.target.value as GradeMethod)}>
-            <option value="AVERAGE">Promedio (AVERAGE)</option><option value="WEIGHTED">Ponderado (WEIGHTED)</option>
-          </select><small>Si cambias este método, FastAPI recalculará las calificaciones; es una operación separada de la edición general.</small></label>
           <div className="lms-course-create-hint"><Info size={18}/><span>Publicar un curso permite mostrarlo en el catálogo. Cerrar matrículas no oculta cursos publicados ni revoca matrículas aceptadas.</span></div>
         </div>
         <aside className="lms-course-create-preview" aria-label="Vista previa del curso">
@@ -225,7 +202,7 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
     {!loading&&course.course_type.code==='MDT'&&<CourseCertificateSettings
       key={`${courseId}-${course.course_type_id}`}
       courseId={courseId}
-      disabled={busy||partialUpdate}
+      disabled={busy}
       unsaved={unsaved}
       onChanged={()=>router.refresh()}
     />}
@@ -233,7 +210,7 @@ export function AdminCourseDetail({courseId,initialCourse}:{courseId:number;init
       key={course.course_type_id}
       courseId={courseId}
       course={course}
-      disabled={busy||partialUpdate}
+      disabled={busy}
       unsaved={unsaved}
       onChanged={onTypeChanged}
     />}

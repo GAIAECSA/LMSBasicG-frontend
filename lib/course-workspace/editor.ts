@@ -1,11 +1,11 @@
-import type { ManagedCourse, GradeMethod, CourseLevel } from '@/lib/academic/types';
+import type { ManagedCourse, CourseLevel } from '@/lib/academic/types';
 
 export type CourseEditor = {
   name:string; description:string; categoryId:string; subcategoryId:string;
   level:CourseLevel; price:string; discount:string; currency:string;
   isFree:boolean; isPublished:boolean; openEnrollment:boolean;
   hours:string; lessons:string; initDate:string; finishDate:string;
-  gradeMethod:GradeMethod; image:File|null;
+  image:File|null;
 };
 
 export function courseEditorFrom(course:ManagedCourse):CourseEditor {
@@ -16,7 +16,7 @@ export function courseEditorFrom(course:ManagedCourse):CourseEditor {
     currency:course.currency,isFree:course.is_free,isPublished:course.is_published,
     openEnrollment:course.open_enrollment,hours:String(course.duration_hours),
     lessons:String(course.total_lessons),initDate:course.init_date?.slice(0,10)??'',
-    finishDate:course.finish_date?.slice(0,10)??'',gradeMethod:course.grade_calculation_method,image:null,
+    finishDate:course.finish_date?.slice(0,10)??'',image:null,
   };
 }
 

@@ -68,11 +68,12 @@ test('crear curso impone borrador, tipo permitido y no asigna docente',()=>{
  assert.match(route,/ctx.allowed.includes\(type.code\)/);
  assert.doesNotMatch(file('components/campus/admin-courses.tsx'),/Asignar docente/);
 });
-test('configuración ya no hace transiciones de tipo implícitas; calificación usa endpoint separado',()=>{
+test('configuración no modifica tipo ni método de calificación; plan centralizado',()=>{
  const d=file('components/campus/admin-course-detail.tsx');
  const editor=file('lib/course-workspace/editor.ts');
  assert.doesNotMatch(d,/type-preview|type-change/);
- assert.match(d,/grade-method/);
+ assert.doesNotMatch(d,/grade-method|gradeMethod|Método de calificación/);
+ assert.doesNotMatch(editor,/gradeMethod/);
  assert.doesNotMatch(editor.split('export function courseUpdateForm')[1].split('// course_type_id')[0],/course_type_id/); // no enviarlo al PATCH general
  const route=file('app/api/academic/courses/[id]/grade-method/route.ts');
  assert.match(route,/quiz\/courses\/\$\{id\}\/grade-method/);

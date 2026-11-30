@@ -74,7 +74,8 @@ test('formulario envía PATCH sin tipo ni calificación, incluye publicación e 
   assert.equal(form.has('grade_calculation_method'),false);
   const component=read('components/campus/admin-course-detail.tsx');
   assert.match(component,/method:'PATCH',body:courseUpdateForm\(form\)/);
-  assert.match(component,/\/grade-method/);
+  assert.doesNotMatch(component,/\/grade-method|gradeMethod|partialUpdate/);
+  assert.equal(Object.hasOwn(values,'gradeMethod'),false);
   assert.doesNotMatch(component,/type-change|type-preview|Certificados habilitados|Próximos apartados del curso/);
 });
 test('limpieza de descuento y fechas falla cerrado; curso gratuito permite descuento null',()=>{

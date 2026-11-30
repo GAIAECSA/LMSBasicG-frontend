@@ -1,6 +1,6 @@
 'use client';
 import { confirmAction, ToastMessage } from '@/components/ui/notifications';
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from 'react';
 import { AlignLeft, ArrowDown, ArrowUp, BookOpen, ClipboardCheck, ClipboardList, Eye, FileText,
   GripVertical, ImageIcon, Layers3, LoaderCircle, LockKeyhole, MessageSquare, PenLine, Plus,
   RefreshCw, Settings2, Trash2, Video, X } from 'lucide-react';
@@ -31,7 +31,7 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
  const [rename,setRename]=useState<Rename>(null),[create,setCreate]=useState<Create>(null),[blockEdit,setBlockEdit]=useState<ModuleBlock|null>(null);
  const [respond,setRespond]=useState(false);
  const [generalEdit,setGeneralEdit]=useState<ModuleBlock|null>(null),[review,setReview]=useState<ModuleBlock|null>(null),[preview,setPreview]=useState(false),[plan,setPlan]=useState(false);
- const [name,setName]=useState(''),[kind,setKind]=useState<BlockKind>('text'),[date,setDate]=useState(''),[counts,setCounts]=useState(false);
+ const [name,setName]=useState(''),[kind,setKind]=useState<BlockKind>('text'),[date,setDate]=useState('');
  const dragging=useRef<DragTarget|null>(null);
  const url=useCallback((...p:(string|number)[])=>modulesUrl(courseId,...p),[courseId]);
  const load=useCallback(async()=>{
@@ -44,15 +44,14 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
   }catch(e){setError(apiErrorMessage(e));}finally{setLoading(false);}
  },[url,courseId]);
  useEffect(()=>{void load();},[load]);
- const evaluated=useMemo(()=>tree?.modules.flatMap(m=>m.lessons.flatMap(l=>l.blocks.filter(b=>GRADED_KINDS.has(b.block_type))))||[],[tree]);
  const run=useCallback(async(task:()=>Promise<unknown>,success:string)=>{
   setBusy(true);setError('');setNotice('');
   try{await task();setNotice(success);await load();return true;}
   catch(e){setError(`${apiErrorMessage(e)}. Si se perdió la conexión, verifica el estado antes de reintentar.`);return false;}
   finally{setBusy(false);}
  },[load]);
- const openCreate=(next:Create)=>{setCreate(next);setRename(null);setName('');setKind('text');setDate('');setCounts(false);};
- const openEditGeneral=(block:ModuleBlock)=>{setGeneralEdit(block);setName(block.title);setDate(toLocal(block.date_available));setCounts(block.counts_toward_grade);};
+ const openCreate=(next:Create)=>{setCreate(next);setRename(null);setName('');setKind('text');setDate('');};
+ const openEditGeneral=(block:ModuleBlock)=>{setGeneralEdit(block);setName(block.title);setDate(toLocal(block.date_available));};
  async function saveCreate(event:FormEvent){event.preventDefault();if(!create||!tree||busy||!name.trim())return;
   const parent=create.parentId;
   if(create.kind==='module'){
@@ -66,7 +65,7 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
    if(!lesson||!id){setError('El tipo de recurso no está disponible en el catálogo del backend');return;}
    const form=new FormData();form.set('lesson_id',String(lesson.id));form.set('block_type_id',String(id));
    form.set('order',String(lesson.blocks.length));form.set('content',JSON.stringify({title:name.trim()}));
-   form.set('completion_type',defaultCompletion(kind));form.set('counts_toward_grade',String(GRADED_KINDS.has(kind)&&counts));
+   form.set('completion_type',defaultCompletion(kind));
    if(date)form.set('date_available',new Date(date).toISOString());
    const ok=await run(()=>sendFile(url('blocks'),form),'Recurso creado. Configura ahora su contenido.');
    if(ok){setCreate(null);setLessonsOpen(s=>({...s,[lesson.id]:true}));}
@@ -78,7 +77,6 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
  async function saveGeneral(event:FormEvent){event.preventDefault();if(!generalEdit||!name.trim())return;
   const payload=new FormData();payload.set('content',JSON.stringify({title:name.trim()}));
   if(date)payload.set('date_available',new Date(date).toISOString());else payload.set('clear_date_available','true');
-  if(GRADED_KINDS.has(generalEdit.block_type))payload.set('counts_toward_grade',String(counts));
   const ok=await run(()=>sendFile(url('blocks',generalEdit.id),payload,'PUT'),'Propiedades guardadas.');if(ok)setGeneralEdit(null);
  }
  async function remove(kind:'module'|'lesson'|'block',id:number,title:string){
@@ -175,18 +173,18 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
   {(create||rename||generalEdit)&&<div className={css.backdrop} onMouseDown={e=>dialogClose(e,closeForms)}><section className={css.modal} role="dialog" aria-modal="true" aria-label="Propiedades" onKeyDown={e=>{if(e.key==='Escape')closeForms();}}>
     <div className={css.modalTop}><h2>{create?`Crear ${create.kind==='module'?'módulo':create.kind==='lesson'?'lección':'recurso'}`:generalEdit?'Editar propiedades':'Cambiar nombre'}</h2><button onClick={closeForms} aria-label="Cerrar"><X size={20}/></button></div>
     <form onSubmit={create?saveCreate:rename?saveRename:saveGeneral} className={css.form}>
-     {create?.kind==='block'&&<label>Tipo de recurso<select value={kind} onChange={e=>{setKind(e.target.value as BlockKind);setCounts(false);}}>
+     {create?.kind==='block'&&<label>Tipo de recurso<select value={kind} onChange={e=>setKind(e.target.value as BlockKind)}>
       {BLOCK_KINDS.filter(k=>types.some(t=>(t.code||t.key)===k)).map(k=><option key={k} value={k}>{BLOCK_NAMES[k]}</option>)}
      </select></label>}
      <label>Nombre<input required maxLength={255} value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre del elemento"/></label>
      {(generalEdit||create?.kind==='block')&&<label>Disponible desde (opcional)<input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/><small>La actividad seguirá visible, pero quedará bloqueada para estudiantes hasta esa fecha.</small></label>}
-     {(generalEdit?GRADED_KINDS.has(generalEdit.block_type):create?.kind==='block'&&GRADED_KINDS.has(kind))&&<label className={css.check}><input type="checkbox" checked={counts} onChange={e=>setCounts(e.target.checked)}/> Cuenta para la nota final <small>Si el curso es WEIGHTED, incluye el recurso desde Plan de calificación.</small></label>}
+     {(generalEdit?GRADED_KINDS.has(generalEdit.block_type):create?.kind==='block'&&GRADED_KINDS.has(kind))&&<p className={css.info}>La inclusión en la nota y los pesos se gestionan desde Plan de calificación.{create?' El recurso nuevo no contará hasta activarlo en el plan.':''}</p>}
      <div className={css.formActions}><button type="button" className="lms-outline-button" onClick={closeForms}>Cancelar</button><button className="button button-primary" disabled={busy||!name.trim()}>{busy?'Guardando…':'Guardar'}</button></div>
     </form>
   </section></div>}
   {blockEdit&&<CourseModuleBlockEditor courseId={courseId} role={role} block={blockEdit} initialTab={respond?'respond':'config'} onClose={()=>setBlockEdit(null)} onSaved={()=>void load()}/>}
   {review&&<CourseModuleReview courseId={courseId} block={review} onClose={()=>setReview(null)}/>}
-  {plan&&<CourseModulePlan courseId={courseId} count={evaluated.length} onClose={()=>setPlan(false)} onSaved={()=>void load()}/>}
+  {plan&&<CourseModulePlan courseId={courseId} onClose={()=>setPlan(false)} onSaved={()=>void load()}/>}
   {preview&&tree&&<CourseModulePreview courseId={courseId} tree={tree} onClose={()=>setPreview(false)}/>}
  </section>;
 }
