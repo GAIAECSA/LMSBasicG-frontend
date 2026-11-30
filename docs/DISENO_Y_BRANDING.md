@@ -248,3 +248,21 @@ contrastes insuficientes sin impedir que la institución elija su paleta.
 
 Ver `README_DUPLICACION_Y_CONFIGURACION_FRONTEND_20261126.md` para contratos,
 procedimiento de despliegue y pruebas pendientes de navegador/infraestructura.
+
+---
+
+## 30/11/2026 — Verificación pública de certificados
+
+La ruta `/certificates/verify/[code]` se renderiza fuera del campus, sin
+sidebar ni login. Reutiliza `resolveTenant`, `BrandLogo` y los tokens CSS del
+layout raíz. El nuevo componente `components/public/certificate-verification.tsx`
+y su CSS Module son locales a la pantalla: encabezado con logo/nombre sobre
+blanco y franja institucional primaria; tarjeta blanca central, iconos con
+`--tenant-accent-ink`, fondo `--tenant-background` y botón con
+`--tenant-primary`, `--tenant-on-primary` y variantes hover. Las superficies
+neutras conservan el contraste calculado del acento. Verde de validez, rojo de
+revocación/invalidez, ámbar de pendiente y gris de no encontrado/servicio no
+disponible son semánticos, no colores de la marca. No introducir paletas por
+dominio ni cambiar los estilos globales por esta pantalla. La lógica de vigencia
+permanece en FastAPI; consultar `CERTIFICADOS_VERIFICACION_PUBLICA_20261130.md`
+para contrato, estados, privacidad y despliegue coordinado.
