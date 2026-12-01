@@ -5,6 +5,10 @@ type RouteSpec={pattern:RegExp;methods:Verb[];to:(m:RegExpMatchArray,courseId:nu
 const allowed=(pattern:string,methods:Verb[],to:(m:RegExpMatchArray,id:number)=>string,form=false):RouteSpec=>({pattern:new RegExp(`^${pattern}$`),methods,to,form});
 const prefix='/api/v1/';
 export const ROUTES:RouteSpec[]=[
+  // Revisión por actividad: el backend verifica curso, bloque y matrícula juntos.
+  allowed(`review/(${id})(/participants(?:/${id}(?:/attempts/${id})?)?|/threads|/events)?`,['GET'],(m,c)=>`activity-review/courses/${c}/blocks/${m[1]}${m[2]||''}`),
+  allowed(`homework/attachments/(${id})/academic-preview`,['GET'],m=>`homework-response/attachments/${m[1]}/academic-preview`),
+  allowed(`quiz/questions/(${id})/manual-grade/(${id})`,['PATCH'],m=>`quiz/questions/${m[1]}/manual-grade/${m[2]}`),
   allowed('structure',['GET'],(_,id)=>`academic-modules/${id}/structure`),
   allowed('order',['PUT'],(_,id)=>`academic-modules/${id}/structure/order`),
   allowed('grade-plan',['GET'],(_,id)=>`academic-modules/${id}/grade-plan`),

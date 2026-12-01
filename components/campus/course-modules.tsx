@@ -11,7 +11,8 @@ import { BLOCK_KINDS, BLOCK_NAMES, GRADED_KINDS, isFuture, moveInTree, parseStru
 import { CourseModuleBlockEditor } from './course-module-block-editor';
 import { CourseModulePreview } from './course-module-preview';
 import { CourseModulePlan } from './course-module-plan';
-import { CourseModuleReview } from './course-module-review';
+import { useRouter } from 'next/navigation';
+import { reviewHref } from '@/lib/activity-review/transport';
 import css from './course-modules.module.css';
 
 type DragTarget={kind:'module'|'lesson'|'block';id:number};
@@ -25,12 +26,13 @@ function toLocal(iso:string|null){if(!iso)return '';const date=new Date(iso);if(
 function dialogClose(e:MouseEvent<HTMLElement>,close:()=>void){if(e.target===e.currentTarget)close();}
 
 export function CourseModules({courseId,courseName,role}:{courseId:number;courseName:string;role:'ADMIN'|'TEACHER'}){
+ const router=useRouter();
  const [tree,setTree]=useState<CourseStructure|null>(null),[types,setTypes]=useState<BlockTypeOption[]>([]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [expanded,setExpanded]=useState<Record<number,boolean>>({}),[lessonsOpen,setLessonsOpen]=useState<Record<number,boolean>>({});
  const [rename,setRename]=useState<Rename>(null),[create,setCreate]=useState<Create>(null),[blockEdit,setBlockEdit]=useState<ModuleBlock|null>(null);
  const [respond,setRespond]=useState(false);
- const [generalEdit,setGeneralEdit]=useState<ModuleBlock|null>(null),[review,setReview]=useState<ModuleBlock|null>(null),[preview,setPreview]=useState(false),[plan,setPlan]=useState(false);
+ const [generalEdit,setGeneralEdit]=useState<ModuleBlock|null>(null),[preview,setPreview]=useState(false),[plan,setPlan]=useState(false);
  const [name,setName]=useState(''),[kind,setKind]=useState<BlockKind>('text'),[date,setDate]=useState('');
  const dragging=useRef<DragTarget|null>(null);
  const url=useCallback((...p:(string|number)[])=>modulesUrl(courseId,...p),[courseId]);
@@ -157,7 +159,7 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
          <button className={css.actionPrimary} title="Configurar contenido" onClick={()=>{setRespond(false);setBlockEdit(b);}}><Settings2 size={16}/> <span>Configurar</span></button>
          {b.block_type==='survey'&&role==='TEACHER'&&<button title="Responder encuesta personalmente" onClick={()=>{setRespond(true);setBlockEdit(b);}}><PenLine size={15}/> Responder</button>}
          <button title="Editar propiedades" aria-label={`Editar ${b.title}`} onClick={()=>openEditGeneral(b)}><PenLine size={16}/></button>
-         {['quiz','homework','survey','forum'].includes(b.block_type)&&<button title="Revisar" aria-label={`Revisar ${b.title}`} onClick={()=>setReview(b)}><ClipboardCheck size={16}/></button>}
+         {['quiz','homework','survey','forum'].includes(b.block_type)&&<button title="Revisar" aria-label={`Revisar ${b.title}`} onClick={()=>router.push(reviewHref(courseId,b.id))}><ClipboardCheck size={16}/></button>}
          <button title="Archivar recurso" aria-label={`Archivar ${b.title}`} onClick={()=>void remove('block',b.id,b.title)}><Trash2 size={16}/></button>
         </div></div>;})}
        <div className={css.dropZone} onDragOver={e=>{if(dragging.current?.kind==='block')e.preventDefault();}} onDrop={e=>drop(e,'block',l.id,l.blocks.length)}>
@@ -183,7 +185,6 @@ export function CourseModules({courseId,courseName,role}:{courseId:number;course
     </form>
   </section></div>}
   {blockEdit&&<CourseModuleBlockEditor courseId={courseId} role={role} block={blockEdit} initialTab={respond?'respond':'config'} onClose={()=>setBlockEdit(null)} onSaved={()=>void load()}/>}
-  {review&&<CourseModuleReview courseId={courseId} block={review} onClose={()=>setReview(null)}/>}
   {plan&&<CourseModulePlan courseId={courseId} onClose={()=>setPlan(false)} onSaved={()=>void load()}/>}
   {preview&&tree&&<CourseModulePreview courseId={courseId} tree={tree} onClose={()=>setPreview(false)}/>}
  </section>;

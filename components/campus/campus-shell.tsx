@@ -116,7 +116,7 @@ export function CampusShell({tenant,user,expiresAt,children,courseWorkspace}: {
           </div>
           {workspaceItems(courseWorkspace.code,courseWorkspace.role).map(item=>{
             const href=`/campus/courses/${courseWorkspace.id}/${item.section}`;
-            const active=pathname===href;
+            const active=pathname===href||(item.section==='modules'&&pathname.startsWith(`${href}/review/`));
             const Icon=courseIcon[item.section];
             return <Link key={item.section} href={href} onClick={closeMobile}
               className={`lms-nav-item ${active?'lms-nav-selected':''}`} title={item.label}

@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from '@/lib/auth/server';
 import { getCourseWorkspace } from '@/lib/course-workspace/server';
 import { error, json, mutation, upstream, validIdPath } from '@/lib/academic/bff';
 import { resolveModuleRoute, type Verb } from '@/lib/course-modules/paths';
+import { reviewQuery, academicPreviewHeaders } from '@/lib/activity-review/transport';
 import { obj, pos } from '@/lib/course-modules/domain';
 
 export const runtime='nodejs';
@@ -85,6 +86,7 @@ async function localGuard(ctx:Context,segments:string[],method:Verb,value:unknow
 }
 function safeQuery(request:NextRequest,segments:string[]){
   const key=segments.join('/');const allowed=new URLSearchParams();const input=request.nextUrl.searchParams;
+  if(segments[0]==='review')return reviewQuery(segments,input);
   if(key==='participants'){
     const page=Math.max(1,Math.min(10000,Number(input.get('page')||1)||1));
     allowed.set('page',String(page));allowed.set('page_size','100');
@@ -135,10 +137,17 @@ async function handler(request:NextRequest,params:Params,method:Verb):Promise<Ne
   }
   const query=method==='GET'?safeQuery(request,resource):'';
   try{
+    const isAcademicPreview=resource.length===4&&resource[0]==='homework'&&resource[1]==='attachments'&&resource[3]==='academic-preview';
     const isDownload=resource[0]==='blocks'&&resource[2]==='file'||resource[0]==='homework'&&resource[1]==='attachments'&&resource[3]==='download';
     const upstreamResponse=await apiFetch(match.path+(query?'?'+query:''),ctx.token,{method,
-      ...(isDownload?{signal:AbortSignal.timeout(60000)}:{}),
+      ...(isDownload||isAcademicPreview?{signal:AbortSignal.timeout(60000)}:{}),
+      ...(isAcademicPreview&&request.headers.has('range')?{headers:{Range:request.headers.get('range')!}}:{}),
       ...(method==='GET'||method==='DELETE'?{}:body instanceof FormData?{body}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+    if(isAcademicPreview&&[200,206,416].includes(upstreamResponse.status)){
+      const headers=academicPreviewHeaders(upstreamResponse);
+      if(!headers){await upstreamResponse.body?.cancel();return error(502,'Tipo de archivo no admitido para vista previa');}
+      return new NextResponse(upstreamResponse.body,{status:upstreamResponse.status,headers});
+    }
     if(!upstreamResponse.ok)return upstream(upstreamResponse);
     if((resource.length===3&&resource[0]==='blocks'&&resource[2]==='file')||
        (resource.length===4&&resource[0]==='homework'&&resource[1]==='attachments'&&resource[3]==='download')){
