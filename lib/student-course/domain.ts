@@ -2,8 +2,8 @@
  * La interfaz jamás fabrica calificaciones ni desbloquea certificados localmente. */
 import {BLOCK_KINDS,type BlockKind} from '@/lib/course-modules/domain';
 
-export type StudentSection='summary'|'content'|'grades'|'certificate';
-export const STUDENT_SECTIONS:readonly StudentSection[]=['summary','content','grades','certificate'];
+export type StudentSection='summary'|'documents'|'content'|'grades'|'certificate';
+export const STUDENT_SECTIONS:readonly StudentSection[]=['summary','documents','content','grades','certificate'];
 export type StudentGrade={status:string;score:string|null;attempts?:number|null;performed_at:string|null;assisted:boolean};
 export type StudentBlock={id:number;kind:BlockKind;block_type:BlockKind;order:number;title:string;
   counts_toward_grade:boolean;date_available:string|null;available:boolean;completed:boolean;
@@ -31,7 +31,9 @@ export type StudentEligibility={course_id:number;code:'MOOC'|'MDT';eligible:bool
 
 export const isRecord=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 export const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-export const isStudentSection=(v:string):v is StudentSection=>STUDENT_SECTIONS.includes(v as StudentSection);
+// La ruta documental es exclusiva del aula STUDENT MDT.
+export const isStudentSection=(v:string,code:'MOOC'|'MDT'):v is StudentSection=>
+  STUDENT_SECTIONS.includes(v as StudentSection)&&(v!=='documents'||code==='MDT');
 export const studentApi=(id:number,...segments:(string|number)[])=>
   `/api/student-courses/${id}/${segments.map(s=>encodeURIComponent(String(s))).join('/')}`;
 export function flattenBlocks(overview:StudentOverview):StudentBlock[]{

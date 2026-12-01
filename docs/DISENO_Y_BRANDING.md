@@ -290,3 +290,25 @@ para contrato, estados, privacidad y despliegue coordinado.
   un azul fijo como color institucional ni se altera el motor global de branding.
 
 Ver `MATRICULAS_QUIZ_PASSWORD_ADMIN_20261201.md` para contrato y pruebas.
+
+---
+
+## 01/12/2026 — Expediente documental del estudiante MDT
+
+- La pestaña `Documentación MDT` se ubica entre Resumen y Contenido y es exclusiva
+  de STUDENT en cursos MDT. No insertar formularios de expediente en las lecciones.
+- La sección reutiliza el cargador privado de PDF y el estado autoritativo del
+  backend. Su indicador documental utiliza `--tenant-primary` y superficies del
+  aula; es independiente del indicador oficial de progreso (no lo recalcula).
+- Al entrar a Contenido con documentación pendiente se abre un diálogo accesible
+  con título, descripción, contador dinámico, una X y un enlace «Ir a subir
+  documentos». El aviso utiliza ámbar semántico de contraste suficiente, nunca el
+  rojo de error ni el primario de marca si este es rojo. El enlace de navegación
+  principal del aviso comparte el ámbar; los demás controles siguen el branding.
+- El cierre dura solo esa entrada a Contenido; cambiar de recurso, entregar una
+  actividad o refrescar el progreso no debe reabrir el aviso. Volver a Contenido
+  desde otra sección reinicia el estado. No persistir el cierre ni condicionar
+  el acceso académico o cambiar los requisitos de certificación.
+- No se modifican estilos globales ni se agregan variantes por dominio.
+
+Ver `DOCUMENTACION_MDT_STUDENT_20261201.md` para alcance, rutas y pruebas.

@@ -25,7 +25,7 @@ test('sólo STUDENT aceptado entra al aula; curso no publicado no revoca matríc
   assert.match(route,/SESSION_COOKIE/);
 });
 
-test('código MOOC/MDT y cuatro secciones exclusivas conservan el menú campus',()=>{
+test('código MOOC/MDT y secciones exclusivas conservan el menú campus',()=>{
   const page=read('app/campus/courses/[id]/page.tsx');
   const section=read('app/campus/courses/[id]/[section]/page.tsx');
   const layout=read('app/campus/courses/[id]/layout.tsx');
@@ -33,7 +33,7 @@ test('código MOOC/MDT y cuatro secciones exclusivas conservan el menú campus',
   assert.match(section,/isStudentSection/);
   assert.match(section,/StudentCourse/);
   assert.match(layout,/workspace\.role==='STUDENT'\?undefined/);
-  for(const label of ['summary','content','grades','certificate'])assert.match(course,new RegExp(`section:'${label}'`));
+  for(const label of ['summary','documents','content','grades','certificate'])assert.match(course,new RegExp(`section:'${label}'`));
   assert.doesNotMatch(course,/Próximas actividades|Ver certificado|Ir al contenido/);
 });
 

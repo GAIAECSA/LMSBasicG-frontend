@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,CheckCircle2,FileUp,LoaderCircle,MessageCircle,Send
 import {requestJson} from '@/lib/academic/client';
 import {apiErrorMessage,action} from '@/lib/student-course/client';
 import {studentApi,type StudentBlock,isRecord,shortDate,isPdfFile} from '@/lib/student-course/domain';
+import {mdtDocumentProgress} from '@/lib/student-course/mdt-documents';
 import css from './student-course.module.css';
 
 type Props={courseId:number;block:StudentBlock;onSaved:()=>Promise<void>;userId:number};
@@ -197,6 +198,7 @@ export function StudentForum({courseId,block,onSaved,userId}:Props){
 
 export function StudentDocuments({courseId,documents,onSaved}:{courseId:number;documents:import('@/lib/student-course/domain').StudentDocument[];onSaved:()=>Promise<void>}){
  const [files,setFiles]=useState<Record<number,File|null>>({}),[busy,setBusy]=useState<number|null>(null),[error,setError]=useState(''),[success,setSuccess]=useState('');
+ const {total,submitted,pending,percent}=mdtDocumentProgress(documents);
  async function upload(id:number){const f=files[id];if(!f||!isPdfFile(f)){setError('Selecciona un PDF válido de máximo 25 MiB.');return;}
   const doc=documents.find(d=>d.id===id);if(!doc?.available){setError('El documento aún no está disponible.');return;}
   setBusy(id);setError('');setSuccess('');try{
@@ -206,7 +208,12 @@ export function StudentDocuments({courseId,documents,onSaved}:{courseId:number;d
    setFiles(v=>({...v,[id]:null}));await onSaved();setSuccess(`${doc.title}: documento guardado.`);
   }catch(e){setError(err(e));}finally{setBusy(null);}}
  return <section className={css.documents} aria-label="Documentación obligatoria MDT"><div className={css.documentsHead}><FileUp size={21}/><div><h3>Documentación obligatoria MDT</h3>
-  <p>Sube cada PDF para completar tu expediente. Estos documentos no bloquean el acceso a las lecciones.</p></div></div>
+  <p>Completa tu expediente para el proceso de certificación del Ministerio del Trabajo. Estos documentos no bloquean el acceso a las lecciones.</p></div></div>
+  {total>0?<div className={css.documentProgress}>
+   <div className={css.documentProgressHead}><strong>Documentos entregados</strong><span>{submitted} de {total}</span></div>
+   <progress className={css.documentProgressBar} value={submitted} max={total} aria-label={`Documentos entregados: ${submitted} de ${total}`}/>
+   <p className={pending?css.warn:css.good}>{pending?`${pending} documento(s) pendiente(s)`:'Todos los documentos entregados'} <span className={css.documentPercent}>· {percent}%</span></p>
+  </div>:<p className={css.help}>Por el momento no hay documentos obligatorios configurados para este curso.</p>}
   {error&&<ToastMessage kind="error" message={error} />}{success&&<ToastMessage kind="success" message={success} />}
   <div className={css.documentGrid}>{documents.map(d=><div className={css.documentCard} key={d.id}>
    <strong>{d.title}</strong><span className={d.submitted?css.good:css.warn}>{d.submitted?'Documento entregado':'Pendiente de carga'}</span>

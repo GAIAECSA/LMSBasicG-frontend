@@ -8,7 +8,7 @@ import {safeAcademicHtml,plainText} from '@/lib/course-modules/html';
 import {youtubeId} from '@/lib/course-modules/domain';
 import {action,apiErrorMessage} from '@/lib/student-course/client';
 import {studentApi,flattenBlocks,findStudentBlock,studentBlockStatus,type StudentOverview,type StudentBlock,shortDate} from '@/lib/student-course/domain';
-import {StudentDocuments,StudentQuiz,StudentHomework,StudentSurvey,StudentForum} from './student-course-activities';
+import {StudentQuiz,StudentHomework,StudentSurvey,StudentForum} from './student-course-activities';
 import css from './student-course.module.css';
 
 const glyphs={text:BookOpen,image:ImageIcon,pdf:FileText,video:Video,quiz:ClipboardList,homework:ScrollText,survey:CheckCircle2,forum:MessageSquare};
@@ -86,7 +86,6 @@ export function StudentCourseContent({courseId,overview,userId,onSaved}:Props){
    </section>)}
   </aside>
   <div className={css.contentRight}>
-   {overview.course.code==='MDT'&&overview.documents.length>0&&<StudentDocuments courseId={courseId} documents={overview.documents} onSaved={onSaved}/>}
    {!active?<div className={css.panel}><h2>No hay recursos disponibles</h2><p>Aún no se han configurado los contenidos del curso.</p></div>:
    <article className={css.panel}>
     <header className={css.resourceHead}><span className={css.resourceType}>{names[active.kind]}</span>

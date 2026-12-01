@@ -2,16 +2,19 @@
 import { ToastMessage } from '@/components/ui/notifications';
 import {useCallback,useEffect,useState} from 'react';
 import Link from 'next/link';
-import {Award,BookOpen,CheckCircle2,Clock3,FileText,GraduationCap,Layers3,RefreshCw,ArrowRight,AlertTriangle} from 'lucide-react';
+import {BookOpen,CheckCircle2,Clock3,FileText,GraduationCap,Layers3,RefreshCw,ArrowRight} from 'lucide-react';
 import {CourseCover} from './course-cover';
 import {StudentCourseContent} from './student-course-content';
+import {StudentDocuments} from './student-course-activities';
+import {StudentMdtDocumentsReminder} from './student-mdt-documents-reminder';
+import {mdtDocumentProgress} from '@/lib/student-course/mdt-documents';
 import {StudentCertificateTab} from './student-course-certificate';
 import {apiErrorMessage,loadOverview,loadGrades,loadEligibility} from '@/lib/student-course/client';
 import {scoreLabel,shortDate,type StudentSection,type StudentOverview,type StudentGrades,type StudentEligibility} from '@/lib/student-course/domain';
 import css from './student-course.module.css';
 
 type Props={courseId:number;courseName:string;code:'MOOC'|'MDT';section:StudentSection;userId:number};
-const tabs:{section:StudentSection;label:string}[]=[{section:'summary',label:'Resumen'},{section:'content',label:'Contenido'},
+const tabs:{section:StudentSection;label:string}[]=[{section:'summary',label:'Resumen'},{section:'documents',label:'Documentación MDT'},{section:'content',label:'Contenido'},
   {section:'grades',label:'Calificaciones'},{section:'certificate',label:'Certificado'}];
 
 export function StudentCourse({courseId,courseName,code,section,userId}:Props){
@@ -40,12 +43,16 @@ export function StudentCourse({courseId,courseName,code,section,userId}:Props){
    </div>
    <Link className={css.heroContinue} href={`/campus/courses/${courseId}/content`}><ArrowRight size={17}/> Continuar aprendiendo</Link>
   </header>
-  <nav aria-label="Secciones del curso" className={css.nav}>{tabs.map(tab=><Link key={tab.section} className={`${css.tab} ${section===tab.section?css.activeTab:''}`} aria-current={section===tab.section?'page':undefined}
+  <nav aria-label="Secciones del curso" className={css.nav}>{tabs.filter(tab=>tab.section!=='documents'||code==='MDT').map(tab=><Link key={tab.section} className={`${css.tab} ${section===tab.section?css.activeTab:''}`} aria-current={section===tab.section?'page':undefined}
    href={`/campus/courses/${courseId}/${tab.section}`}>{tab.section==='certificate'?(code==='MDT'?'Certificado MDT':'Certificado'):tab.label}</Link>)}</nav>
   {error&&<ToastMessage kind="error" message={error}><button className={css.secondary} onClick={()=>{setError('');setLoading(true);refresh().catch(e=>setError(apiErrorMessage(e))).finally(()=>setLoading(false));}}>Reintentar</button></ToastMessage>}
   {loading&&!overview?<div className={css.panel} role="status"><RefreshCw size={19}/> Cargando tu aula…</div>:overview&&<>
    {section==='summary'&&<StudentSummary overview={overview} courseId={courseId}/>}
-   {section==='content'&&<StudentCourseContent courseId={courseId} overview={overview} userId={userId} onSaved={refresh}/>}
+   {section==='documents'&&code==='MDT'&&<StudentDocuments courseId={courseId} documents={overview.documents} onSaved={refresh}/>}
+   {section==='content'&&<>
+    <StudentCourseContent courseId={courseId} overview={overview} userId={userId} onSaved={refresh}/>
+    {code==='MDT'&&<StudentMdtDocumentsReminder courseId={courseId} overview={overview}/>}
+   </>}
    {section==='grades'&&(grades?<StudentGradesView grades={grades}/>:<p className={css.muted}>Consultando calificaciones…</p>)}
    {section==='certificate'&&(eligibility?<StudentCertificateTab courseId={courseId} code={code} eligibility={eligibility} refresh={refresh}/>:<p className={css.muted}>Consultando requisitos de certificación…</p>)}
   </>}
@@ -53,7 +60,7 @@ export function StudentCourse({courseId,courseName,code,section,userId}:Props){
 }
 function StudentSummary({overview,courseId}:{overview:StudentOverview;courseId:number}){
  const percent=overview.progress.percent;
- const pendingDocs=overview.documents.filter(d=>!d.submitted).length;
+ const {pending:pendingDocs,total:totalDocs}=mdtDocumentProgress(overview.documents);
  return <div className={css.summaryGrid}><div className={css.summaryMain}>
    <section className={css.panel}><h2><FileText size={22}/> Descripción del curso</h2><p>{overview.course.description||'Sin descripción institucional.'}</p></section>
    <section className={css.panel}><h2><CheckCircle2 size={22}/> Objetivos de aprendizaje</h2>
@@ -65,8 +72,8 @@ function StudentSummary({overview,courseId}:{overview:StudentOverview;courseId:n
    <section className={css.panel}><h3>Progreso del curso</h3><div className={css.bigProgress}><span>{percent===null?'—':`${percent}%`}</span><strong>{overview.progress.completed} de {overview.progress.total}</strong>
      <small>Recursos y obligaciones completados</small></div><div className={css.progressTrack}><span style={{width:`${percent??0}%`}}/></div>
     <p className={css.help}>El porcentaje de progreso no equivale a la aprobación académica.</p></section>
-   {overview.course.code==='MDT'&&<section className={css.panel}><h3>Expediente MDT</h3><p className={pendingDocs?css.warn:css.good}>{pendingDocs?`${pendingDocs} documentos pendientes`:'Documentos al día'}</p>
-    <Link className={css.secondary} href={`/campus/courses/${courseId}/content`}>Ir a documentos <ArrowRight size={16}/></Link></section>}
+   {overview.course.code==='MDT'&&<section className={css.panel}><h3>Expediente MDT</h3><p className={!totalDocs?css.muted:pendingDocs?css.warn:css.good}>{!totalDocs?'No hay documentos configurados':pendingDocs?`${pendingDocs} documento(s) pendiente(s)`:'Documentos al día'}</p>
+    <Link className={css.secondary} href={`/campus/courses/${courseId}/documents`}>Ir a documentos <ArrowRight size={16}/></Link></section>}
    <section className={css.panel}><h3>Calificación actual</h3><strong className={css.gradeLarge}>{scoreLabel(overview.final_grade)}</strong>
     <Link href={`/campus/courses/${courseId}/grades`} className={css.textButton}>Ver desglose de notas <ArrowRight size={14}/></Link></section>
   </aside></div>;

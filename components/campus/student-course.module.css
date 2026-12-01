@@ -16,3 +16,34 @@
 .certificates{display:grid;gap:15px}.certTop{display:flex;gap:15px;align-items:flex-start}.certTop h2{margin:0 0 7px}.certTop p{margin:0}.certIcon{display:grid;place-items:center;background:var(--soft);border-radius:12px;color:var(--accent);width:53px;height:53px;flex:none}.checklist{display:grid;gap:0;margin:17px 0;border:1px solid var(--line);border-radius:13px;overflow:hidden}.checklist>div{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px;border-bottom:1px solid var(--line);font-size:13px}.checklist>div:last-child{border:0}.checklist>div:nth-child(even){background:#f8fafc}.missing{border:1px solid var(--line);border-radius:13px;padding:15px;margin:14px 0}.missing h3{margin:0 0 10px}.missing ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.missing li{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}.certChoices{display:grid;gap:13px;margin-top:20px}.certChoices h3{display:flex;gap:8px;align-items:center}.certChoice{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--line);padding:15px;border-radius:12px}.certChoice span,.certChoice div{display:flex;align-items:center;gap:9px}.certChoice span{font-size:13px;font-weight:750}.certChoice span svg{color:var(--accent)}
 @media(max-width:1100px){.hero{flex-wrap:wrap}.heroContinue{align-self:initial}.summaryGrid{grid-template-columns:minmax(0,1fr) 245px}.contentLayout{grid-template-columns:245px minmax(0,1fr)}.likert{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.page{padding:12px;gap:13px}.hero{padding:12px;align-items:flex-start}.coverWrap{width:100%;flex-basis:100%;height:150px}.heroContinue{width:100%}.heroText{flex-basis:100%}.nav{gap:3px}.tab{padding:10px;font-size:12px}.summaryGrid,.contentLayout{grid-template-columns:minmax(0,1fr)}.indexPanel{position:static}.documentGrid{grid-template-columns:1fr}.likert{grid-template-columns:repeat(2,1fr)}.resourceHead h2{font-size:20px}.certChoice,.gradeIntro{flex-wrap:wrap}.htmlFrame{height:280px}.pdfFrame{min-height:420px}}
+
+/* Expediente MDT: una sección independiente del contenido académico. */
+.documentProgress{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px;margin:0 0 16px;display:grid;gap:10px;min-width:0}
+.documentProgressHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:750}
+.documentProgressHead>span{display:inline-flex;align-items:center;gap:7px}
+.documentProgress p{margin:0;font-size:13px}.documentPercent{font-weight:500;color:var(--muted)}
+.documentProgressBar,.mdtReminderProgressBar{appearance:none;-webkit-appearance:none;display:block;width:100%;height:9px;border:0;border-radius:999px;overflow:hidden;background:#e9eef5;color:var(--tenant-primary)}
+.documentProgressBar::-webkit-progress-bar{background:#e9eef5;border-radius:999px}
+.documentProgressBar::-webkit-progress-value{background:var(--tenant-primary);border-radius:999px}
+.documentProgressBar::-moz-progress-bar{background:var(--tenant-primary);border-radius:999px}
+.documentShortcut{margin-top:14px}
+/* Ámbar semántico: el aviso es un trámite pendiente, no un error.
+ * No hereda el primario institucional (que podría ser rojo). */
+.mdtReminder{width:min(510px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px);margin:auto;padding:24px;border:1px solid #fcd9a0;border-radius:20px;background:#fff;color:#1e293b;box-shadow:0 22px 70px #0f172a35;overflow:auto}
+.mdtReminder::backdrop{background:#0f172a65}
+.mdtReminderHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.mdtReminderIcon{display:grid;place-items:center;flex:none;width:52px;height:52px;background:#fff1d6;color:#92400e;border-radius:13px}
+.mdtReminderClose{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid transparent;border-radius:9px;color:#475569;background:transparent}
+.mdtReminderClose:hover{background:#f1f5f9;color:#1e293b}
+.mdtReminder h2{font-size:clamp(20px,3vw,24px);font-weight:850;line-height:1.25;margin:0 0 12px}
+.mdtReminder p{font-size:14px;line-height:1.6;color:#475569;margin:0 0 16px}
+.mdtReminderProgress{display:grid;gap:10px;border:1px solid #fed7aa;background:#fff7ed;border-radius:12px;color:#92400e;padding:14px;margin-bottom:16px}
+.mdtReminderProgress p{font-size:13px;color:#92400e;margin:0}
+.mdtReminderProgressBar{background:#fed7aa;color:#b45309}
+.mdtReminderProgressBar::-webkit-progress-bar{background:#fed7aa;border-radius:999px}
+.mdtReminderProgressBar::-webkit-progress-value{background:#b45309;border-radius:999px}
+.mdtReminderProgressBar::-moz-progress-bar{background:#b45309;border-radius:999px}
+.mdtReminderAction{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:12px 16px;border-radius:11px;background:#b45309;color:#fff;font-weight:750;text-decoration:none;text-align:center}
+.mdtReminderAction:hover{background:#92400e;color:#fff}
+.mdtReminderAction:focus-visible,.mdtReminderClose:focus-visible{outline:3px solid #b45309;outline-offset:3px}
+@media(max-width:480px){.mdtReminder{padding:18px;border-radius:15px}.documentProgress{padding:12px}}

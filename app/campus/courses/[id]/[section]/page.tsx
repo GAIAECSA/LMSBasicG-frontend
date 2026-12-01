@@ -25,8 +25,10 @@ export default async function CourseSectionPage({params}:{params:Promise<{id:str
   if(result.status!=='ready')return <div className="lms-error" role="alert">No se pudo validar el acceso al curso.</div>;
   const ws=result.workspace;
   if(ws.role==='STUDENT'){
-    if(!ws.code||!isStudentSection(section))notFound();
-    return <StudentCourse courseId={ws.id} courseName={ws.name} section={section} code={ws.code} userId={result.user.id}/>;
+    if(!ws.code||!isStudentSection(section,ws.code))notFound();
+    // Una entrada nueva a una sección tiene estado local nuevo, incluso al
+    // navegar entre cursos. No persistir el cierre del recordatorio MDT.
+    return <StudentCourse key={`${result.user.id}:${ws.id}:${section}`} courseId={ws.id} courseName={ws.name} section={section} code={ws.code} userId={result.user.id}/>;
   }
   if(!ws.code||!mayOpenSection(ws.code,ws.role,section))notFound();
   if(section==='modules')return <CourseModules courseId={ws.id} courseName={ws.name} role={ws.role}/>;
