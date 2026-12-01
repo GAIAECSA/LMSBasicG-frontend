@@ -80,3 +80,17 @@
 .planWeight{width:112px;max-width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--lms-brand-border,#cfdbe8);border-radius:8px;background:#fff;color:#24364b;font:inherit;box-sizing:border-box}
 .planWeight[aria-invalid=true]{border-color:#b42318}.planWeight:focus-visible{outline:2px solid var(--tenant-accent-ink);outline-offset:2px}
 .planProgress{height:10px;border-radius:10px;background:#e2e8f0;overflow:hidden}.planProgress>div{height:100%;background:var(--tenant-primary,#315c96)}
+/* Quiz 2026-12-01: campos visibles, selección de respuestas por índice y corrector de solo lectura. */
+.answerFieldset{min-width:0;display:flex;flex-direction:column;gap:12px;border:1px solid var(--lms-brand-border,#cfdbe8);background:var(--tenant-surface,#fff);border-radius:12px;padding:14px}
+.answerFieldset legend{padding:0 6px;font-size:14px;font-weight:800;color:var(--lms-accent-ink,var(--tenant-accent-ink))}
+.answerFieldset>p,.answerFieldset>small{font-size:12px;line-height:1.5;color:#53677f;margin:0}
+.answerRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #cfdbe8;border-radius:10px;padding:12px;background:var(--tenant-surface,#fff);min-width:0;color:var(--tenant-text,#24364b)}
+.answerSelected{border-color:var(--tenant-accent-ink);background:var(--lms-brand-tint,var(--tenant-primary-soft));}
+.answerText{display:flex;flex-direction:column;gap:5px;flex:1 1 180px;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.answerText input{width:100%;min-height:42px;border:1px solid #8798ac;border-radius:8px;padding:10px 12px;background:var(--tenant-surface,#fff);color:var(--tenant-text,#24364b);font:inherit;box-sizing:border-box}
+.answerText input::placeholder{color:#63748a;opacity:1}
+.answerText input:focus-visible{outline:2px solid var(--tenant-accent-ink);outline-offset:2px}
+.answerMark{flex:0 0 auto;font-size:13px;white-space:nowrap;align-self:center}
+.answerRow input[type=radio],.answerRow input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--tenant-primary)}
+.answerRow input:disabled{cursor:not-allowed}
+@media(max-width:550px){.answerText{flex-basis:100%}.answerRow{gap:8px;padding:10px}}

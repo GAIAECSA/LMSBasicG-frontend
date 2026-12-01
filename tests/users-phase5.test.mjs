@@ -1,19 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
 import {join} from 'node:path';
+import * as exports from '../lib/users/types.ts';
 const root = process.cwd();
 const source = (path) => readFileSync(join(root, path), 'utf8');
-const require = createRequire(import.meta.url);
-const ts = require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript');
-
-// Compila las funciones de validación a CommonJS, con la API oficial de TypeScript,
-// para probar su comportamiento sin instalar paquetes ni requerir FastAPI.
-const typesFile = source('lib/users/types.ts');
-const js = ts.transpileModule(typesFile, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
-const exports = {};
-new Function('exports', js)(exports);
 
 const validUser = {
   id: 12, business_id: 33, role_id: 2, username: 'lmartinez', firstname: 'Lucía',
@@ -42,9 +33,10 @@ test('creación permite ADMIN/VISITOR y excluye COURSE, contraseña corta y camp
   assert.equal(exports.validCreateUser({...create,role_id:1}),false);
 });
 
-test('edición impide cambiar contraseñas y tenant desde el BFF', () => {
+test('edición rechaza campo de contraseña antiguo y cambios de tenant; admite reset explícito', () => {
   assert.equal(exports.validUpdateUser({firstname:'María',is_active:false}),true);
   assert.equal(exports.validUpdateUser({password:'nuevo-password'}),false);
+  assert.equal(exports.validUpdateUser({new_password:'nuevo-password'}),true);
   assert.equal(exports.validUpdateUser({business_id:2}),false);
   assert.equal(exports.validUpdateUser({role_code:'STUDENT'}),false);
 });

@@ -4,7 +4,7 @@ import { ToastMessage } from '@/components/ui/notifications';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, Check, Eye, EyeOff, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, UsersRound, X } from "lucide-react";
 import type { CreateUserInput, ManagedUser, PlatformRole, UserStatus } from "@/lib/users/types";
-import { parseUser, parseUsers } from "@/lib/users/types";
+import { parseUser, parseUsers, validAdminPassword } from "@/lib/users/types";
 
 type Props = { tenantId: number; currentUserId: number; roleAssignmentEnabled: boolean };
 type EditableText = "username" | "firstname" | "lastname" | "email" | "idnumber" | "phone_number" | "province";
@@ -39,6 +39,10 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
   const [editor, setEditor] = useState<ManagedUser | "new" | null>(null);
   const [form, setForm] = useState<FormData>(blankForm());
   const [showPassword, setShowPassword] = useState(false);
+  const [resetPassword, setResetPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const canResetPassword = editor !== null && editor !== "new" && editor.id !== currentUserId && editor.role.code === "VISITOR" && form.role_code === "VISITOR";
   const [targetDelete, setTargetDelete] = useState<ManagedUser | null>(null);
   const [modalError, setModalError] = useState("");
 
@@ -77,8 +81,10 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
   const adminCount = users.filter(u => u.role.code === "ADMIN").length;
   const activeCount = users.filter(u => u.is_active).length;
 
-  function openCreate() { setForm(blankForm()); setModalError(""); setShowPassword(false); setEditor("new"); }
-  function openEdit(user: ManagedUser) { setForm(fromUser(user)); setModalError(""); setShowPassword(false); setEditor(user); }
+  function clearPassword() { setResetPassword(false); setNewPassword(""); setConfirmPassword(""); setShowPassword(false); }
+  function closeEditor() { clearPassword(); setForm(blankForm()); setEditor(null); }
+  function openCreate() { setForm(blankForm()); setModalError(""); clearPassword(); setEditor("new"); }
+  function openEdit(user: ManagedUser) { setForm(fromUser(user)); setModalError(""); clearPassword(); setEditor(user); }
   function change(key: EditableText, value: string) { setForm(previous => ({ ...previous, [key]: value })); }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -105,9 +111,14 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
     if (creating && (form.password.length < 8 || form.password.length > 128)) {
       setModalError("La contraseña debe tener entre 8 y 128 caracteres"); return;
     }
+    if (!creating && resetPassword) {
+      if (!canResetPassword) { setModalError("Solo se permite cambiar la contraseña de visitantes."); return; }
+      if (!validAdminPassword(newPassword)) { setModalError("La nueva contraseña debe tener entre 8 y 128 caracteres y no ser solo espacios."); return; }
+      if (newPassword !== confirmPassword) { setModalError("Las contraseñas no coinciden."); return; }
+    }
     const body = creating
       ? { ...fields, password: form.password, role_code: selectedRole } satisfies CreateUserInput
-      : { ...fields, is_active: form.is_active, ...(selectedRole !== editor.role.code ? { role_code: selectedRole } : {}) };
+      : { ...fields, is_active: form.is_active, ...(selectedRole !== editor.role.code ? { role_code: selectedRole } : {}), ...(resetPassword && canResetPassword ? {new_password:newPassword} : {}) };
     setBusy(true);
     try {
       const url = creating ? "/api/users" : `/api/users/${editor.id}`;
@@ -120,8 +131,8 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
       const saved = parseUser(item, tenantId);
       if (!saved) throw new Error("El usuario guardado tiene una estructura inválida");
       setUsers(previous => creating ? [...previous, saved] : previous.map(u => u.id === saved.id ? saved : u));
-      setMessage(creating ? "Usuario creado correctamente" : "Usuario actualizado correctamente");
-      setEditor(null);
+      setMessage(creating ? "Usuario creado correctamente" : resetPassword ? "Usuario actualizado y contraseña restablecida. Sus sesiones anteriores se cerraron." : "Usuario actualizado correctamente");
+      closeEditor();
     } catch (cause) {
       setModalError(cause instanceof Error ? cause.message : "No se pudo guardar el usuario");
     } finally { setBusy(false); }
@@ -194,12 +205,12 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
       <div className="lms-users-footer">{filtered.length} de {users.length} usuarios</div>
     </section>
 
-    {editor !== null && <div className="lms-modal-backdrop" role="presentation" onMouseDown={event => {if(event.target === event.currentTarget && !busy) setEditor(null);}}>
+    {editor !== null && <div className="lms-modal-backdrop" role="presentation" onMouseDown={event => {if(event.target === event.currentTarget && !busy) closeEditor();}}>
       <section className="lms-modal lms-users-editor" role="dialog" aria-modal="true" aria-labelledby="lms-users-editor-title">
         <div className="lms-modal-titlebar"><span className="lms-doc-icon"><UserRound size={20}/></span><div className="lms-modal-heading">
           <strong id="lms-users-editor-title">{editor === "new" ? "Crear usuario" : "Editar usuario"}</strong>
           <small>{editor === "new" ? "Alta de una cuenta de acceso al campus" : `Cuenta @${editor.username}`}</small></div>
-          <button className="lms-icon-button" type="button" disabled={busy} onClick={() => setEditor(null)} aria-label="Cerrar"><X size={19}/></button></div>
+          <button className="lms-icon-button" type="button" disabled={busy} onClick={closeEditor} aria-label="Cerrar"><X size={19}/></button></div>
         <form className="lms-editor-form" onSubmit={event => void save(event)}>
           <div className="lms-form-row">
             <label>Nombre(s) *<input required maxLength={255} autoComplete="given-name" value={form.firstname} onChange={e => change("firstname",e.target.value)} disabled={busy}/></label>
@@ -216,7 +227,7 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
           <div className="lms-form-row">
             <label>Provincia<input maxLength={150} value={form.province} onChange={e => change("province",e.target.value)} disabled={busy}/></label>
             <label>Rol de plataforma
-              <select value={form.role_code} onChange={e => setForm(previous => ({...previous,role_code:e.target.value as PlatformRole}))}
+              <select value={form.role_code} onChange={e => {clearPassword();setForm(previous => ({...previous,role_code:e.target.value as PlatformRole}));}}
                 disabled={busy || !roleAssignmentEnabled}>
                 <option value="VISITOR">Visitante</option><option value="ADMIN">Administrador</option>
               </select>
@@ -231,8 +242,21 @@ export function AdminUsers({ tenantId, currentUserId, roleAssignmentEnabled }: P
             <small>De 8 a 128 caracteres. Nunca se muestra la contraseña actual ni se almacena en el navegador.</small>
           </label> : <label className="lms-switch-label"><input type="checkbox" checked={form.is_active} disabled={busy || editor.id === currentUserId} onChange={e=>setForm(p=>({...p,is_active:e.target.checked}))}/>
             <span>Cuenta activa<small>Al desactivar, FastAPI revoca las sesiones del usuario. No puedes desactivar tu propia cuenta.</small></span></label>}
+          {canResetPassword && <fieldset className="lms-users-security">
+            <legend><ShieldCheck size={17}/> Seguridad de la cuenta</legend>
+            <label className="lms-switch-label"><input type="checkbox" checked={resetPassword} disabled={busy} onChange={e=>{if(e.target.checked)setResetPassword(true);else clearPassword();}}/>
+              <span>Establecer una nueva contraseña<small>{resetPassword ? "Se revocarán las sesiones activas. El usuario podrá iniciar sesión normalmente con su nueva clave." : "La contraseña actual se conservará sin cambios."}</small></span></label>
+            {resetPassword && <>
+              <label>Nueva contraseña *<span className="lms-users-password-wrap">
+                <input required type={showPassword?"text":"password"} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} disabled={busy} placeholder="Escribe la nueva contraseña"/>
+                <button type="button" disabled={busy} aria-label={showPassword?"Ocultar contraseñas":"Mostrar contraseñas"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button>
+              </span><small>Entre 8 y 128 caracteres. No se solicita la contraseña anterior.</small></label>
+              <label>Confirmar nueva contraseña *<input required type={showPassword?"text":"password"} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} disabled={busy} placeholder="Repite la nueva contraseña" aria-invalid={confirmPassword.length>0&&newPassword!==confirmPassword}/>
+                {confirmPassword.length>0&&<small role="status">{newPassword===confirmPassword?"Las contraseñas coinciden.":"Las contraseñas no coinciden."}</small>}</label>
+            </>}
+          </fieldset>}
           {modalError && <ToastMessage kind="error" message={modalError} />}
-          <div className="lms-editor-actions"><button type="button" className="lms-outline-button" disabled={busy} onClick={()=>setEditor(null)}>Cancelar</button>
+          <div className="lms-editor-actions"><button type="button" className="lms-outline-button" disabled={busy} onClick={closeEditor}>Cancelar</button>
             <button type="submit" className="button button-primary" disabled={busy}><Check size={17}/>{busy ? "Guardando…" : editor === "new" ? "Crear usuario" : "Guardar cambios"}</button></div>
         </form>
       </section></div>}

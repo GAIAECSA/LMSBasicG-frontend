@@ -52,7 +52,9 @@ export function CourseEnrollmentsManager({courseId,courseName}:{courseId:number;
   const [searchPage,setSearchPage]=useState(1),[searchTotal,setSearchTotal]=useState(0);
   const [searching,setSearching]=useState(true),[searchVersion,setSearchVersion]=useState(0);
   const [selected,setSelected]=useState<Record<number,ManagedUser>>({});
-  const [tab,setTab]=useState<'existing'|'mass'|'list'>('existing');
+  const [section,setSection]=useState<'list'|'enroll'>('list');
+  const [method,setMethod]=useState<'existing'|'mass'>('existing');
+  const tab=section==='list'?'list':method;
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [query,setQuery]=useState(''),[role,setRole]=useState<CourseRole>('STUDENT');
   const [listQuery,setListQuery]=useState(''),[listStatus,setListStatus]=useState('ALL');
@@ -147,11 +149,17 @@ export function CourseEnrollmentsManager({courseId,courseName}:{courseId:number;
       <p>Gestiona estudiantes y profesores del curso. La matrícula administrativa se acepta directamente.</p></div>
       <button className="lms-outline-button" onClick={()=>void load()} disabled={busy}><RefreshCw size={17}/> Recargar</button></header>
     {error&&<ToastMessage kind="error" message={error} />}{notice&&<ToastMessage kind="success" message={notice} />}
-    <div className="workspace-tabs" role="tablist" aria-label="Opciones de matrículas">
-      <button role="tab" aria-selected={tab==='existing'} className={tab==='existing'?'selected':''} onClick={()=>{setTab('existing');setResults([]);}}><UserPlus size={18}/> Usuarios existentes</button>
-      <button role="tab" aria-selected={tab==='mass'} className={tab==='mass'?'selected':''} onClick={()=>{setTab('mass');setResults([]);}}><FileSpreadsheet size={18}/> Matrícula masiva / Excel</button>
-      <button role="tab" aria-selected={tab==='list'} className={tab==='list'?'selected':''} onClick={()=>{setTab('list');setResults([]);}}><Users size={18}/> Matrículas ({enrollments.length})</button>
-    </div>
+    <nav className="workspace-tabs" aria-label="Secciones de matrículas">
+      <button type="button" aria-pressed={section==='list'} className={section==='list'?'selected':''} disabled={busy} onClick={()=>setSection('list')}><Users size={18}/> Matrículas ({enrollments.length})</button>
+      <button type="button" aria-pressed={section==='enroll'} className={section==='enroll'?'selected':''} disabled={busy} onClick={()=>setSection('enroll')}><UserPlus size={18}/> Matricular</button>
+    </nav>
+    {section==='enroll'&&<div className="workspace-panel workspace-enrollment-methods">
+      <div className="workspace-panel-header"><h2>Matricular participantes</h2><p>Selecciona cómo deseas incorporar usuarios al curso.</p></div>
+      <nav className="workspace-tabs workspace-enrollment-method-tabs" aria-label="Método de matrícula">
+        <button type="button" aria-pressed={method==='existing'} className={method==='existing'?'selected':''} disabled={busy} onClick={()=>{if(method!=='existing'){setMethod('existing');setResults([]);}}}><Users size={18}/> Usuarios existentes</button>
+        <button type="button" aria-pressed={method==='mass'} className={method==='mass'?'selected':''} disabled={busy} onClick={()=>{if(method!=='mass'){setMethod('mass');setResults([]);}}}><FileSpreadsheet size={18}/> Matrícula masiva / Excel</button>
+      </nav>
+    </div>}
     {tab==='existing'&&<section className="workspace-panel"><div className="workspace-panel-header"><h2>Matricular usuarios del sistema</h2>
         <p>Busca por nombre, usuario, cédula o correo y selecciona todos los participantes.</p></div>
       <div className="workspace-filter-row"><label className="workspace-search"><Search size={18}/>
@@ -208,8 +216,9 @@ export function CourseEnrollmentsManager({courseId,courseName}:{courseId:number;
           onClick={()=>void enrollMass()}><CheckCircle2 size={17}/>{busy?'Procesando lote...':'Matricular lote completo'}</button></div>
       <p className="workspace-fineprint"><AlertCircle size={15}/> No importes claves definitivas. El backend valida y confirma todo el lote de forma atómica: si falla una fila, se revierten también los usuarios y las asistencias generadas. No se realizan creaciones individuales desde Next.js.</p>
     </section>}
-    {tab==='list'&&<section className="workspace-panel"><div className="workspace-panel-header"><h2>Participantes y solicitudes</h2>
+    {tab==='list'&&<section className="workspace-panel" aria-busy={loading}><div className="workspace-panel-header"><h2>Participantes y solicitudes</h2>
       <p>Puedes aceptar, rechazar, cancelar y cambiar el rol sin crear matrículas duplicadas.</p></div>
+      {loading&&<p className="workspace-fineprint" role="status">Cargando matrículas…</p>}
       <div className="workspace-filter-row"><label className="workspace-search"><Search size={17}/><input placeholder="Buscar matrícula..." value={listQuery} onChange={e=>setListQuery(e.target.value)}/></label>
         <select aria-label="Estado de matrícula" value={listStatus} onChange={e=>setListStatus(e.target.value)}>
           <option value="ALL">Todos los estados</option>{['PENDIENTE','ACEPTADO','RECHAZADO','CANCELADO'].map(s=><option key={s}>{s}</option>)}</select></div>
@@ -227,7 +236,7 @@ export function CourseEnrollmentsManager({courseId,courseName}:{courseId:number;
               {e.status==='ACEPTADO'&&<button className="lms-outline-button" disabled={busy} onClick={()=>void manageEnrollment(e,'cancel')}>Cancelar</button>}</div></td></tr>;
         })}</tbody></table>{!loading&&!visibleEnrollments.length&&<p className="workspace-empty">Sin matrículas para estos filtros.</p>}</div>
     </section>}
-    {results.length>0&&<section className="workspace-panel workspace-result-panel" aria-live="polite"><h2>Resultado por participante</h2>
+    {section==='enroll'&&results.length>0&&<section className="workspace-panel workspace-result-panel" aria-live="polite"><h2>Resultado por participante</h2>
       <div>{results.map((item,i)=><p key={`${item.label}-${i}`} className={`workspace-result ${item.status}`}>
         {item.status==='ok'?<CheckCircle2 size={17}/>:<AlertCircle size={17}/>}<strong>{item.label}</strong><span>{item.detail}</span></p>)}</div>
     </section>}

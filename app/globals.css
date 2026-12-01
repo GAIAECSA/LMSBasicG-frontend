@@ -890,3 +890,13 @@ img { max-width: 100%; display: block; }
 .athena-duplicate-dialog::backdrop{background:#0f172a98}
 .athena-duplicate-dialog h2{font-size:19px;font-weight:750;margin:0}
 .athena-duplicate-dialog p{font-size:13px;line-height:1.6}
+
+/* 2026-12-01: navegación secundaria de matrícula y seguridad de usuarios. */
+.workspace-enrollment-methods{padding:16px 22px}
+.workspace-enrollment-methods .workspace-panel-header{margin-bottom:12px}
+.workspace-enrollment-method-tabs{flex-wrap:wrap;overflow:visible}
+.workspace-enrollment-method-tabs button.selected{background:var(--lms-brand-tint,var(--tenant-primary-soft));color:var(--lms-accent-ink,var(--tenant-accent-ink));border-color:var(--lms-brand-border,var(--tenant-primary))}
+.workspace-tabs button:disabled{opacity:.6;cursor:not-allowed}
+.lms-users-security{min-width:0;border:1px solid var(--lms-brand-border,#dbe3ef);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.lms-users-security legend{display:flex;align-items:center;gap:7px;padding:0 6px;color:var(--lms-accent-ink,var(--tenant-accent-ink));font-weight:750;font-size:14px}
+.lms-users-security input[aria-invalid=true]{border-color:#b42318}

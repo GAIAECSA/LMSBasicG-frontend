@@ -22,6 +22,7 @@ export const ROUTES:RouteSpec[]=[
   allowed('blocks',['POST'],()=>`lesson-blocks`,true),
   allowed(`blocks/(${id})`,['GET','PUT','DELETE'],m=>`lesson-blocks/${m[1]}`,true),
   allowed(`blocks/(${id})/file`,['GET'],m=>`media/lesson-blocks/${m[1]}/file`),
+  allowed(`quiz/blocks/(${id})/edit-state`,['GET'],m=>`quiz/blocks/${m[1]}/edit-state`),
   allowed(`quiz/blocks/(${id})/config`,['PATCH'],m=>`quiz/blocks/${m[1]}/config`),
   allowed(`quiz/blocks/(${id})/questions`,['GET','POST'],m=>`quiz/blocks/${m[1]}/questions`),
   allowed(`quiz/blocks/(${id})/questions/gift/(preview|import)`,['POST'],m=>`quiz/blocks/${m[1]}/questions/gift/${m[2]}`),

@@ -22,6 +22,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   if (userId === context.currentUserId && input.is_active === false) {
     return userApiError(400, "No puedes desactivar tu propia cuenta");
   }
+  if (input.new_password !== undefined && (userId === context.currentUserId || input.role_code === "ADMIN")) {
+    return userApiError(403, "Solo puedes restablecer contraseñas de usuarios visitantes");
+  }
   if (input.role_code !== undefined && !canAssignPlatformRoles()) {
     return userApiError(501, "El cambio de rol requiere una ampliación de FastAPI");
   }
@@ -30,7 +33,16 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const response = await apiFetch(`/api/v1/users/${userId}`, context.token, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
-    if (!response.ok) return upstreamUserError(response);
+    if (!response.ok) {
+      // No reflejar mensajes upstream al enviar credenciales, ni siquiera ante un backend antiguo.
+      if (input.new_password !== undefined) {
+        const status = [400, 401, 403, 404, 409, 422, 428, 429, 503].includes(response.status) ? response.status : 502;
+        return userApiError(status, status === 403 ? "Solo se permite restablecer contraseñas de visitantes de tu institución" :
+          status === 404 ? "Usuario no encontrado" : status === 422 || status === 400 ? "Revisa los datos y la nueva contraseña" :
+          "No fue posible confirmar el cambio. Verifica el estado de la cuenta antes de reintentar");
+      }
+      return upstreamUserError(response);
+    }
     const user = parseUser(await response.json(), context.tenantId);
     if (!user || user.id !== userId) return userApiError(502, "Respuesta inválida al actualizar el usuario");
     if (input.role_code && user.role.code !== input.role_code) {

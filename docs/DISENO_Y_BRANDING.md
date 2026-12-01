@@ -266,3 +266,27 @@ disponible son semánticos, no colores de la marca. No introducir paletas por
 dominio ni cambiar los estilos globales por esta pantalla. La lógica de vigencia
 permanece en FastAPI; consultar `CERTIFICADOS_VERIFICACION_PUBLICA_20261130.md`
 para contrato, estados, privacidad y despliegue coordinado.
+
+---
+
+## 01/12/2026 — Matrículas, editor Quiz y seguridad de usuarios
+
+- Matrículas abre el listado existente. La acción Matricular contiene la navegación
+  secundaria Usuarios existentes / Matrícula masiva Excel. Reutilizar `workspace-tabs`,
+  `workspace-panel`, botones y tokens institucionales; no duplicar la lógica de lotes.
+- Las opciones del Quiz siempre tienen rótulo visible, borde, placeholder, foco
+  perceptible y un selector radio/checkbox con texto «Correcta». La selección se
+  mantiene por posición mientras cambia el texto. La eliminación de opciones no
+  es eliminación de preguntas; se conservan al menos dos opciones.
+- La corrección histórica usa las mismas opciones en solo lectura; no ofrece
+  campos editables, alta ni eliminación. El estado de edición se decide por el
+  endpoint `edit-state`, no por un conteo de resultados.
+- El formulario de usuario reutiliza estilos de edición y controles de contraseña.
+  Seguridad de la cuenta solo aparece para VISITOR y la contraseña es opcional.
+  Verde/rojo para estados y errores mantienen significado semántico.
+- Nuevos estilos delimitados por componente y tokens `--tenant-primary`,
+  `--tenant-on-primary`, `--tenant-accent-ink`, `--lms-brand-tint`,
+  `--lms-brand-border`, `--tenant-surface` y `--tenant-text`. No se introduce
+  un azul fijo como color institucional ni se altera el motor global de branding.
+
+Ver `MATRICULAS_QUIZ_PASSWORD_ADMIN_20261201.md` para contrato y pruebas.

@@ -34,6 +34,7 @@ export interface CreateUserInput {
 
 export type UpdateUserInput = Partial<Omit<CreateUserInput, "password">> & {
   is_active?: boolean;
+  new_password?: string;
 };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -85,9 +86,14 @@ export function validCreateUser(value: unknown): value is CreateUserInput {
     optional(value.phone_number, 30) && optional(value.province, 150) && isPlatformRole(value.role_code);
 }
 
+/** Misma regla de FastAPI: 8–128 caracteres Unicode, no solo espacios. No recortar la clave. */
+export function validAdminPassword(value: unknown): value is string {
+  return typeof value === "string" && [...value].length >= 8 && [...value].length <= 128 && value.trim().length > 0;
+}
+
 export function validUpdateUser(value: unknown): value is UpdateUserInput {
   if (!object(value) || Object.keys(value).length === 0 || Object.keys(value).some(k => ![
-    "username", "firstname", "lastname", "idnumber", "email", "phone_number", "province", "role_code", "is_active",
+    "username", "firstname", "lastname", "idnumber", "email", "phone_number", "province", "role_code", "is_active", "new_password",
   ].includes(k))) return false;
   for (const k of ["username", "firstname", "lastname"] as const) {
     if (k in value && !text(value[k], 255)) return false;
@@ -95,7 +101,8 @@ export function validUpdateUser(value: unknown): value is UpdateUserInput {
   for (const k of ["idnumber", "email", "phone_number", "province"] as const) {
     if (k in value && !optional(value[k], k === "phone_number" ? 30 : 255)) return false;
   }
-  return (!("role_code" in value) || isPlatformRole(value.role_code)) &&
+  return (!("new_password" in value) || validAdminPassword(value.new_password)) &&
+    (!("role_code" in value) || isPlatformRole(value.role_code)) &&
     (!("is_active" in value) || typeof value.is_active === "boolean");
 }
 
