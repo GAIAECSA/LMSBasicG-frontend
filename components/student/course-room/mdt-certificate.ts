@@ -32,7 +32,6 @@ export type CreateMdtCertificatePayload = {
 export type CreateMdtCertificatesBulkPayload = {
     files: Array<File | Blob>;
     course_id: number;
-    id_number: string;
     certificate_type: string;
 };
 
@@ -109,7 +108,11 @@ function construirFormularioCrearCertificadosMdtMasivo(
     }
 
     payload.files.forEach((file) => {
-        validarArchivo(file, "Uno de los archivos seleccionados no es válido.");
+        validarArchivo(
+            file,
+            "Uno de los archivos seleccionados no es válido.",
+        );
+
         data.append("files", file);
     });
 
@@ -121,14 +124,11 @@ function construirFormularioCrearCertificadosMdtMasivo(
 
     appendFormValue(
         data,
-        "id_number",
-        normalizarTexto(payload.id_number, "Número de identificación"),
-    );
-
-    appendFormValue(
-        data,
         "certificate_type",
-        normalizarTexto(payload.certificate_type, "Tipo de certificado"),
+        normalizarTexto(
+            payload.certificate_type,
+            "Tipo de certificado",
+        ),
     );
 
     return data;

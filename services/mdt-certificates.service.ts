@@ -162,12 +162,6 @@ function construirFormularioCrearCertificadosMdtMasivo(
         ),
     );
 
-    const idNumber = normalizarTextoOpcional(payload.id_number);
-
-    if (idNumber) {
-        appendFormValue(data, "id_number", idNumber);
-    }
-
     return data;
 }
 
@@ -254,14 +248,13 @@ export async function createMdtCertificate(
 export async function createMdtCertificatesBulk(
     payload: CreateMdtCertificatesBulkPayload,
 ): Promise<string> {
+
     const response = await fetch(
         `${ENDPOINT_CERTIFICADOS_MDT}/bulk`,
         {
             method: "POST",
             headers: getMultipartHeaders(),
-            body: construirFormularioCrearCertificadosMdtMasivo(
-                payload,
-            ),
+            body: construirFormularioCrearCertificadosMdtMasivo(payload),
         },
     );
 

@@ -41,6 +41,8 @@ export const sidebarByRole: Record<UserRole, SidebarItem[]> = {
                     href: "/admin/attendance/teacher",
                     businessModuleKey: "mdt",
                 },
+
+
                 // La opción general de Calificaciones permanece deshabilitada,
                 // igual que en el archivo original.
             ],
@@ -74,6 +76,7 @@ export const sidebarByRole: Record<UserRole, SidebarItem[]> = {
         { label: "Catálogo", href: "/student/catalog" },
         { label: "Calendario", href: "/student/calendar" },
         { label: "Certificados", href: "/student/certificates" },
+
     ],
 };
 
@@ -191,6 +194,11 @@ export function getSidebarItemsByRoute(
                                     href: `/teacher/courses/${adminCourseId}/evidence`,
                                     businessModuleKey: "mdt",
                                 },
+                                {
+                                    label: "Certificados MDT",
+                                    href: `/teacher/courses/${adminCourseId}/mdt-certificados`,
+                                    businessModuleKey: "mdt",
+                                },
                             ]
                             : []),
                     ],
@@ -252,6 +260,7 @@ export function getSidebarItemsByRoute(
                             href: `/teacher/courses/${courseId}/attendance`,
                             businessModuleKey: "mdt",
                         },
+
                         {
                             label: "Asistencia Docente",
                             href: `/teacher/courses/${courseId}/attendance/teacher`,
@@ -265,6 +274,11 @@ export function getSidebarItemsByRoute(
                         {
                             label: "Evidencia MDT",
                             href: `/teacher/courses/${courseId}/evidence`,
+                            businessModuleKey: "mdt",
+                        },
+                        {
+                            label: "Certificados MDT",
+                            href: `/teacher/courses/${courseId}/mdt-certificados`,
                             businessModuleKey: "mdt",
                         },
                     ]

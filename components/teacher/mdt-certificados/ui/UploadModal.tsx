@@ -128,7 +128,7 @@ export function UploadModal({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                        <button
+                      {/*   <button
                             type="button"
                             onClick={() =>
                                 certs.changeUploadType("individual")
@@ -147,7 +147,7 @@ export function UploadModal({
                             <p className="mt-1 hidden text-xs font-semibold leading-5 sm:block">
                                 Selecciona un estudiante y sube su certificado.
                             </p>
-                        </button>
+                        </button> */}
 
                         <button
                             type="button"

@@ -17,6 +17,7 @@ import {
 import { notify } from "@/lib/notify";
 import {
     createMdtCertificate,
+    createMdtCertificatesBulk,
     deleteMdtCertificate,
     getMdtCertificatesByCourseId,
     updateMdtCertificate,
@@ -321,19 +322,19 @@ export function useMdtCertificatesTeacher({
 
                     const adaptedStudents = Array.isArray(data)
                         ? data
-                              .map((enrollment) =>
-                                  adaptCourseStudent(
-                                      enrollment as Enrollment,
-                                  ),
-                              )
-                              .filter((student) => {
-                                  return (
-                                      student.enrollmentId > 0 ||
-                                      student.userId > 0 ||
-                                      student.idnumber.trim()
-                                          .length > 0
-                                  );
-                              })
+                            .map((enrollment) =>
+                                adaptCourseStudent(
+                                    enrollment as Enrollment,
+                                ),
+                            )
+                            .filter((student) => {
+                                return (
+                                    student.enrollmentId > 0 ||
+                                    student.userId > 0 ||
+                                    student.idnumber.trim()
+                                        .length > 0
+                                );
+                            })
                         : [];
 
                     setStudents(adaptedStudents);
@@ -531,35 +532,31 @@ export function useMdtCertificatesTeacher({
                 await createMdtCertificate({
                     file: file as File,
                     course_id: numericCourseId,
-                    id_number:
-                        selectedStudent?.idnumber ?? "",
-                    certificate_type:
-                        certificateType.trim(),
+                    id_number: selectedStudent?.idnumber ?? "",
+                    certificate_type: certificateType.trim(),
                 });
 
                 dismissLoadingToast();
+
                 notify.success(
                     "Certificado subido correctamente.",
                 );
             } else {
-                for (const currentFile of bulkFiles) {
-                    await createMdtCertificate({
-                        file: currentFile,
-                        course_id: numericCourseId,
-                        id_number:
-                            getIdNumberFromFileName(
-                                currentFile.name,
-                            ),
-                        certificate_type:
-                            certificateType.trim(),
-                    });
-                }
+                await createMdtCertificatesBulk({
+                    files: bulkFiles,
+                    course_id: numericCourseId,
+                    certificate_type: certificateType.trim(),
+                });
 
                 dismissLoadingToast();
+
                 notify.success(
                     `${bulkFiles.length} certificado(s) subido(s) correctamente.`,
                 );
             }
+
+
+
 
             resetFiles();
             setSelectedEnrollmentId("");
@@ -656,7 +653,7 @@ export function useMdtCertificatesTeacher({
             setCertificates((current) =>
                 current.map((certificate) =>
                     certificate.id ===
-                    deletedCertificate.id
+                        deletedCertificate.id
                         ? deletedCertificate
                         : certificate,
                 ),
